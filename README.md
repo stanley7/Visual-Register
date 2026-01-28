@@ -71,7 +71,7 @@ Open the file:
 
 UI_Visual_Register.html
 
-Find line 580:
+Find line:
 ```javascript
 const BACKEND_URL = 'https://nonfelicitous-reasonedly-cadence.ngrok-free.dev';
 ```
