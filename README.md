@@ -50,27 +50,47 @@ Replace with your actual Ngrok token.
 
 Run all cells in `Visual_Register_Backend.ipynb`.
 
-When the server starts, it prints something like:
+When the server starts, it prints:
 
-Analyze endpoint: https://xxxxx-yyyy.ngrok-free.app/analyze  
 
-Copy the analyze endpoint.
+Backend URL: https://xxxxx-yyyy.ngrok-free.app
+
+Analyze endpoint (BLIP/DAM): https://xxxxx-yyyy.ngrok-free.app/analyze
+
+OmniParser endpoint: https://xxxxx-yyyy.ngrok-free.app/analyze_omniparser
+
+
+**Copy the "Backend URL"** (the first line).
 
 ---
 
 ## 5. Configure the UI
 
+
 Open the file:
 
 UI_Visual_Register.html
 
-Find the backend configuration:
-
+Find line 580:
 ```javascript
-backendUrl: 'PASTE-YOUR-NGROK-LINK-HERE/analyze'
+const BACKEND_URL = 'https://nonfelicitous-reasonedly-cadence.ngrok-free.dev';
 ```
 
-Replace it with the analyze endpoint printed by the Colab backend.
+**Paste your Backend URL** here (replace the entire URL).
+
+### Example:
+
+If Colab shows:
+```
+Backend URL: https://abc123-xyz.ngrok-free.app
+```
+
+Then update the HTML to:
+```javascript
+const BACKEND_URL = 'https://abc123-xyz.ngrok-free.app';
+```
+
+⚠️ **Important: Use the "Backend URL" line, NOT the endpoint lines.**
 
 ---
 
