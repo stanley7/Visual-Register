@@ -35,14 +35,14 @@ In Colab:
 
 ## 3. Set Your Ngrok Token
 
-Create a new cell at the top and run:
+1. In Colab, click the **🔑 key icon** in the left sidebar (Secrets)
+2. Click **"+ Add new secret"**
+3. Set:
+   - Name: `NGROK`
+   - Value: `YOUR_NGROK_AUTHTOKEN_HERE`
+4. Toggle **"Notebook access"** ON
 
-```python
-from google.colab import userdata
-userdata.set('NGROK', 'YOUR_NGROK_AUTHTOKEN_HERE')
-```
-
-Replace with your actual Ngrok token.
+This will save your token securely for future sessions.
 
 ---
 
