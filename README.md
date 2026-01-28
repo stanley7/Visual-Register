@@ -98,11 +98,7 @@ const BACKEND_URL = 'https://abc123-xyz.ngrok-free.app';
 
 Open the file:
 
-UI_Visual_Register.html
-
-in your browser.
-
-Upload images. The UI will automatically communicate with the backend running in Colab.
+UI_Visual_Register.html in your browser.
 
 ---
 
