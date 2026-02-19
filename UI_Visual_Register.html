@@ -1,0 +1,1280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EIT Visual Register Analysis Tool v2.0</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        body { font-family: 'Inter', sans-serif; overflow-x: hidden; background-color: #f8f9fa; }
+        
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; }
+        ::-webkit-scrollbar-thumb { background: #000; border-radius: 4px; }
+
+        /* Design System Utilities */
+        .accent-line { height: 2px; background: linear-gradient(90deg, black 0%, transparent 100%); }
+        
+        .project-highlight {
+            border: 3px solid black;
+            background: white;
+            position: relative;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+            box-shadow: 4px 4px 0px rgba(0,0,0,0.1);
+        }
+        
+        .project-highlight:hover { transform: translateY(-1px); box-shadow: 6px 6px 0px rgba(0,0,0,0.15); }
+
+        .icon-box {
+            width: 32px; height: 32px; background: black; color: white;
+            display: flex; align-items: center; justify-content: center;
+            border-radius: 6px; margin-right: 0.75rem; flex-shrink: 0;
+        }
+        
+        /* RADIO BUTTONS STYLING */
+        .radio-label {
+            display: inline-flex;
+            align-items: center;
+            padding: 8px 16px;
+            margin: 4px;
+            background: white;
+            border: 2px solid #e5e7eb;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 0.85rem;
+        }
+
+        .radio-label:hover {
+            border-color: #000;
+            background: #f3f4f6;
+        }
+
+        .radio-label input[type="radio"] {
+            margin-right: 8px;
+            cursor: pointer;
+            width: 16px;
+            height: 16px;
+        }
+
+        .radio-label:has(input:checked) {
+            background: black;
+            color: white;
+            border-color: black;
+            font-weight: 600;
+        }
+        
+        /* Tooltip System */
+        .has-tooltip { position: relative; cursor: help; }
+        .has-tooltip .tooltip-content {
+            visibility: hidden; width: 250px; background-color: black; color: white;
+            text-align: center; border-radius: 6px; padding: 8px; position: absolute;
+            z-index: 50; bottom: 125%; left: 50%; margin-left: -125px;
+            font-size: 0.75rem; opacity: 0; transition: opacity 0.3s;
+            pointer-events: none; line-height: 1.4;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+        }
+        .has-tooltip:hover .tooltip-content { visibility: visible; opacity: 1; }
+        .has-tooltip .tooltip-content::after {
+            content: ""; position: absolute; top: 100%; left: 50%;
+            margin-left: -5px; border-width: 5px; border-style: solid;
+            border-color: black transparent transparent transparent;
+        }
+
+        /* Zone Grid for Textual Metafunction */
+        .zone-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 2px;
+            background: #000;
+            border: 2px solid #000;
+            width: 120px;
+            height: 120px;
+        }
+        .zone-cell {
+            background: white;
+            cursor: pointer;
+            transition: background 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.6rem;
+            line-height: 1.2;
+            text-align: center;
+            color: #666;
+            font-weight: 500;
+        }
+        .zone-cell:hover { background: #f3f4f6; }
+        .zone-cell.active { background: #000; color: white; }
+
+    
+
+        /* Sliders */
+        input[type=range] { -webkit-appearance: none; width: 100%; background: transparent; }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none; height: 16px; width: 16px; border-radius: 50%;
+            background: black; cursor: pointer; margin-top: -6px;
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%; height: 4px; cursor: pointer; background: #e5e7eb; border-radius: 2px;
+        }
+        
+        /* Animations */
+        @keyframes slideIn { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+        .animate-slide-in { animation: slideIn 0.3s ease-out forwards; }
+
+        /* ✅ Indeterminate loading bar animation (moved here from <script>) */
+        .ai-progress-indeterminate {
+          animation: indeterminate 1.2s ease-in-out infinite;
+        }
+        @keyframes indeterminate {
+          0%   { transform: translateX(-120%); }
+          100% { transform: translateX(360%); }
+        }
+    </style>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+</head>
+<body class="text-black">
+
+    <!-- SETUP SCREEN -->
+    <div id="setupScreen" class="fixed inset-0 z-50 bg-white flex flex-col items-center justify-center p-8">
+        <div class="max-w-2xl w-full text-center space-y-8 animate-slide-in">
+            <div class="flex justify-center mb-4">
+                <div class="w-16 h-16 bg-black text-white rounded-xl flex items-center justify-center text-3xl">
+                    <i class="fas fa-eye"></i>
+                </div>
+            </div>
+            <h1 class="text-4xl font-bold tracking-tight">Visual Register Analysis</h1>
+            <p class="text-gray-600 text-lg">
+                A multimodal research instrument based on social semiotics.<br>
+                Upload your image dataset to begin specific coding of Ideational, Interpersonal, and Textual metafunctions.
+            </p>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-8">
+                <div class="project-highlight p-8 flex flex-col items-center cursor-pointer hover:bg-gray-50" onclick="document.getElementById('fileInput').click()">
+                    <i class="fas fa-folder-open text-4xl mb-4"></i>
+                    <h3 class="font-bold mb-2">Load Your Dataset</h3>
+                    <p class="text-sm text-gray-500">Select a folder of images (JPG, PNG)</p>
+                    <input type="file" id="fileInput" multiple accept="image/*,.zip,application/zip,application/x-zip-compressed" class="hidden">
+                </div>
+                <div class="project-highlight p-8 flex flex-col items-center cursor-pointer hover:bg-gray-50" onclick="loadDemoData()">
+                    <i class="fas fa-laptop-code text-4xl mb-4"></i>
+                    <h3 class="font-bold mb-2">Use Demo Data</h3>
+                    <p class="text-sm text-gray-500">Load sample EIT images for testing</p>
+                </div>
+            </div>
+            
+            <div id="resumeOption" class="hidden mt-4">
+                <button onclick="loadFromStorage()" class="text-sm underline text-gray-500 hover:text-black">
+                    Resume previous session
+                </button>
+            </div>
+
+            <!-- MODEL SELECTOR -->
+            <div class="mt-10 max-w-md mx-auto text-left">
+                <label for="modelSelect" class="block text-sm font-semibold mb-2">
+                    Choose captioning model
+                </label>
+                <select id="modelSelect"
+                        class="w-full border-2 border-gray-300 rounded px-3 py-2 text-sm focus:outline-none focus:border-black">
+                    <option value="blip">📸 BLIP (general scene captioning)</option>
+                    <option value="dam">📊 DAM-3B (diagram / flowchart captioning)</option>
+                    <option value="phi35">🤖 Phi-3.5 Vision (detailed image captioning)</option>
+                    <option value="4m_phi35">🍎 4M + Phi-3.5 (multimodal decomposition + captioning)</option>
+                </select>
+                <p class="text-xs text-gray-500 mt-1">
+                    <strong>BLIP:</strong> Fast, for photos/natural scenes<br>
+                    <strong>DAM:</strong> Best for technical diagrams/flowcharts<br>
+                    <strong>Phi-3.5 Vision:</strong> Powerful vision model for detailed, comprehensive image descriptions<br>
+                    <strong>4M + Phi-3.5:</strong> Apple 4M generates depth, edges, segmentation etc., then Phi-3.5 captions all modalities
+                </p>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- HEADER -->
+    <header class="bg-white border-b-2 border-black fixed w-full z-30 h-16">
+        <nav class="container mx-auto px-4 h-full flex justify-between items-center">
+            <div class="flex items-center">
+                <div class="icon-box"><i class="fas fa-chart-network"></i></div>
+                <span class="text-lg font-bold tracking-tight">EIT VISUAL REGISTER</span>
+            </div>
+            <div class="flex items-center space-x-4">
+                <div class="text-sm text-gray-500 mr-4" id="saveStatus">Changes saved</div>
+
+                <div class="relative">
+                    <button onclick="toggleExportMenu()" class="bg-black text-white px-4 py-1.5 rounded hover:bg-gray-800 transition-colors text-sm font-medium shadow-md">
+                        <i class="fas fa-download mr-2"></i>Export <i class="fas fa-chevron-down ml-1"></i>
+                    </button>
+                    <div id="exportMenu" class="hidden absolute right-0 mt-2 w-56 bg-white rounded-lg shadow-xl border-2 border-black z-50">
+                        <button onclick="exportCSV();toggleExportMenu()" class="w-full text-left px-4 py-2 hover:bg-gray-100 text-sm border-b border-gray-200">
+                            <i class="fas fa-file-csv mr-2"></i>Export as CSV
+                        </button>
+                        <button onclick="exportJSON();toggleExportMenu()" class="w-full text-left px-4 py-2 hover:bg-gray-100 text-sm">
+                            <i class="fas fa-file-code mr-2"></i>Export as JSON
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <!-- MAIN CONTENT -->
+    <main class="pt-20 pb-10 min-h-screen">
+        <div class="container mx-auto px-4 mb-6">
+            <div class="flex justify-between items-end mb-2">
+                <div>
+                    <h2 class="text-2xl font-bold" id="imageCounter">Image 1 of --</h2>
+                    <p class="text-sm text-gray-500" id="imageName">Select images to begin</p>
+                </div>
+                <div class="flex space-x-2">
+                    <button onclick="navigate(-1)" class="border-2 border-black px-4 py-1.5 rounded hover:bg-black hover:text-white transition-colors disabled:opacity-30 disabled:hover:bg-white disabled:hover:text-black" id="prevBtn">
+                        <i class="fas fa-arrow-left mr-1"></i>Previous
+                    </button>
+                    <button onclick="navigate(1)" class="border-2 border-black px-4 py-1.5 rounded hover:bg-black hover:text-white transition-colors disabled:opacity-30 disabled:hover:bg-white disabled:hover:text-black" id="nextBtn">
+                        Next<i class="fas fa-arrow-right ml-1"></i>
+                    </button>
+                </div>
+            </div>
+            <div class="accent-line"></div>
+        </div>
+
+        <div class="container mx-auto px-4 grid grid-cols-1 lg:grid-cols-3 gap-6">
+            
+            <!-- LEFT: Image Preview -->
+            <div class="lg:col-span-2">
+                <div id="imageContainer" class="project-highlight p-4 bg-gray-50 flex items-center justify-center" style="min-height: 500px; position: relative;">
+                    <div id="imageWrapper" class="w-full h-full flex items-center justify-center">
+                        <div class="text-center text-gray-400">
+                            <i class="fas fa-image text-6xl mb-4"></i>
+                            <p>Upload images to begin</p>
+                        </div>
+                    </div>
+                    
+                    <!-- Navigation Arrows ON Image -->
+                    <button onclick="navigate(-1)" class="absolute left-4 top-1/2 -translate-y-1/2 bg-black/70 text-white w-10 h-10 rounded-full hover:bg-black transition-all z-10" id="prevArrow" style="display: none;">
+                        <i class="fas fa-chevron-left"></i>
+                    </button>
+                    <button onclick="navigate(1)" class="absolute right-4 top-1/2 -translate-y-1/2 bg-black/70 text-white w-10 h-10 rounded-full hover:bg-black transition-all z-10" id="nextArrow" style="display: none;">
+                        <i class="fas fa-chevron-right"></i>
+                    </button>
+                </div>
+
+                <!-- 4M MODALITIES DISPLAY (hidden by default) -->
+                <div id="modalitiesPanel" class="hidden mt-4">
+                    <div class="project-highlight p-4">
+                        <div class="flex items-center mb-3">
+                            <div class="icon-box"><i class="fas fa-th"></i></div>
+                            <h3 class="font-bold text-sm">4M MODALITY DECOMPOSITION</h3>
+                            <span class="ml-2 text-xs text-gray-500" id="modalitiesStatus"></span>
+                        </div>
+                        <div id="modalitiesGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+                            <!-- Modality images will be injected here -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- AI ANNOTATION PROGRESS (hidden by default) -->
+                <div id="aiProgressWrap" class="hidden mb-2">
+                <div class="flex items-center justify-between text-xs font-semibold text-gray-700 mb-1">
+                    <span>AI annotating…</span>
+                    <span id="aiProgressText">Working</span>
+                </div>
+
+                <div class="w-full h-2 bg-gray-200 rounded overflow-hidden border border-gray-300">
+                    <div id="aiProgressBar" class="h-2 w-1/3 bg-black rounded ai-progress-indeterminate"></div>
+                </div>
+                </div>
+
+
+                <!-- CAPTION TEXTBOX -->
+                <div style="margin-top: 20px;">
+                    <label for="captionInput" style="display: block; font-weight: 600; margin-bottom: 8px; color: #000; font-size: 14px;">
+                        IMAGE CAPTION / DESCRIPTION
+                    </label>
+                    <textarea 
+                        id="captionInput" 
+                        placeholder="Enter your caption or description of the image."
+                        style="
+                            width: 100%;
+                            min-height: 100px;
+                            padding: 12px;
+                            border: 2px solid #e5e7eb;
+                            border-radius: 8px;
+                            font-family: 'Inter', sans-serif;
+                            font-size: 14px;
+                            resize: vertical;
+                            transition: border-color 0.2s;
+                        "
+                        onfocus="this.style.borderColor='#000'"
+                        onblur="this.style.borderColor='#e5e7eb'; saveCurrentState();"
+                    ></textarea>
+                </div>
+                <!-- CONFIDENCE -->
+<div class="mt-4">
+    <label class="text-sm font-semibold mb-2 block">
+        Confidence in Coding
+    </label>
+    <input
+        type="range"
+        id="confidence"
+        min="20"
+        max="100"
+        value="80"
+        class="w-full"
+        oninput="document.getElementById('confidenceValue').innerText = this.value + '%'; saveCurrentState();"
+    >
+    <div class="text-center mt-1 text-sm" id="confidenceValue">80%</div>
+</div>
+
+<!-- NOTES -->
+<div class="mt-4">
+    <label class="text-sm font-semibold mb-2 block">
+        Notes / Observations
+    </label>
+    <textarea
+        id="notesInput"
+        class="w-full border-2 border-gray-300 rounded p-2 text-sm"
+        rows="3"
+        placeholder="Additional observations..."
+        onblur="saveCurrentState()"
+    ></textarea>
+</div>
+
+            </div>
+
+            <!-- RIGHT: Coding Panel -->
+            <div id="codingPanel" class="space-y-4">
+                
+
+                <!-- IDEATIONAL METAFUNCTION -->
+                <div class="project-highlight p-6">
+                    <div class="flex items-center mb-4">
+                        <div class="icon-box"><i class="fas fa-users"></i></div>
+                        <h3 class="font-bold text-lg">IDEATIONAL</h3>
+                        <span class="has-tooltip ml-2">
+                            <i class="fas fa-info-circle text-gray-400 text-sm"></i>
+                            <span class="tooltip-content">
+                                "What is shown?" Represents content, participants, processes, and settings (p. 95-96)
+                            </span>
+                        </span>
+                    </div>
+                    
+                    <div class="space-y-4">
+                        <!-- PARTICIPANTS (PEOPLE) - RADIO -->
+                        <div>
+                            <div class="text-sm font-semibold mb-2 text-gray-700">Participants (People)</div>
+                            <div style="display: flex; flex-wrap: wrap; gap: 4px;">
+                                <label class="radio-label">
+                                    <input type="radio" name="people" value="researcher" onchange="saveCurrentState()" />
+                                    <span>Researcher/Academic</span>
+                                </label>
+                                <label class="radio-label">
+                                    <input type="radio" name="people" value="industry" onchange="saveCurrentState()" />
+                                    <span>Industry Rep</span>
+                                </label>
+                                <label class="radio-label">
+                                    <input type="radio" name="people" value="student" onchange="saveCurrentState()" />
+                                    <span>Student</span>
+                                </label>
+                                <label class="radio-label">
+                                    <input type="radio" name="people" value="policymaker" onchange="saveCurrentState()" />
+                                    <span>Policymaker</span>
+                                </label>
+                                <label class="radio-label">
+                                    <input type="radio" name="people" value="citizen" onchange="saveCurrentState()" />
+                                    <span>Citizen/User</span>
+                                </label>
+                                <label class="radio-label">
+                                    <input type="radio" name="people" value="none" onchange="saveCurrentState()" />
+                                    <span>No People</span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- PROCESS TYPE - RADIO -->
+                        <div>
+                            <div class="text-sm font-semibold mb-2 text-gray-700">Process Type</div>
+                            <div style="display: flex; flex-wrap: wrap; gap: 4px;">
+                                <label class="radio-label">
+                                    <input type="radio" name="process" value="narrative" onchange="saveCurrentState()" />
+                                    <span>Narrative (Action)</span>
+                                </label>
+                                <label class="radio-label">
+                                    <input type="radio" name="process" value="conceptual" onchange="saveCurrentState()" />
+                                    <span>Conceptual (Static)</span>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- INTERPERSONAL METAFUNCTION -->
+                <div class="project-highlight p-6">
+                    <div class="flex items-center mb-4">
+                        <div class="icon-box"><i class="fas fa-handshake"></i></div>
+                        <h3 class="font-bold text-lg">INTERPERSONAL</h3>
+                        <span class="has-tooltip ml-2">
+                            <i class="fas fa-info-circle text-gray-400 text-sm"></i>
+                            <span class="tooltip-content">
+                                "How does viewer relate?" Creates relationship between image and viewer through contact, distance, angle (p. 96-98)
+                            </span>
+                        </span>
+                    </div>
+                    
+                    <div class="space-y-4">
+                        <!-- CONTACT - RADIO -->
+                        <div>
+                            <div class="text-sm font-semibold mb-2 text-gray-700">Contact</div>
+                            <div style="display: flex; flex-wrap: wrap; gap: 4px;">
+                                <label class="radio-label">
+                                    <input type="radio" name="contact" value="strong" onchange="saveCurrentState()" />
+                                    <span>Strong (Demand)</span>
+                                </label>
+                                <label class="radio-label">
+                                    <input type="radio" name="contact" value="weak" onchange="saveCurrentState()" />
+                                    <span>Weak (Offer)</span>
+                                </label>
+                                <label class="radio-label">
+                                    <input type="radio" name="contact" value="none" onchange="saveCurrentState()" />
+                                    <span>No Contact</span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- SOCIAL DISTANCE - RADIO -->
+                        <div>
+                            <div class="text-sm font-semibold mb-2 text-gray-700">Social Distance</div>
+                            <div style="display: flex; flex-wrap: wrap; gap: 4px;">
+                                <label class="radio-label">
+                                    <input type="radio" name="distance" value="intimate" onchange="saveCurrentState()" />
+                                    <span>Intimate (Face/Touch)</span>
+                                </label>
+                                <label class="radio-label">
+                                    <input type="radio" name="distance" value="interpersonal" onchange="saveCurrentState()" />
+                                    <span>Interpersonal (Full Body)</span>
+                                </label>
+                                <label class="radio-label">
+                                    <input type="radio" name="distance" value="impersonal" onchange="saveCurrentState()" />
+                                    <span>Impersonal (Far)</span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- VERTICAL ANGLE - RADIO -->
+                        <div>
+                            <div class="text-sm font-semibold mb-2 text-gray-700">Vertical Angle</div>
+                            <div style="display: flex; flex-wrap: wrap; gap: 4px;">
+                                <label class="radio-label">
+                                    <input type="radio" name="vertical" value="high" onchange="saveCurrentState()" />
+                                    <span>High (Viewer Power)</span>
+                                </label>
+                                <label class="radio-label">
+                                    <input type="radio" name="vertical" value="eye" onchange="saveCurrentState()" />
+                                    <span>Eye Level (Equality)</span>
+                                </label>
+                                <label class="radio-label">
+                                    <input type="radio" name="vertical" value="low" onchange="saveCurrentState()" />
+                                    <span>Low (Rep. Power)</span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- FRAMING - RADIO -->
+                        <div>
+                            <div class="text-sm font-semibold mb-2 text-gray-700">Framing</div>
+                            <div style="display: flex; flex-wrap: wrap; gap: 4px;">
+                                <label class="radio-label">
+                                    <input type="radio" name="framing" value="strong" onchange="saveCurrentState()" />
+                                    <span>Strong Connection</span>
+                                </label>
+                                <label class="radio-label">
+                                    <input type="radio" name="framing" value="weak" onchange="saveCurrentState()" />
+                                    <span>Weak Connection</span>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- TEXTUAL METAFUNCTION -->
+                <div class="project-highlight p-6">
+                    <div class="flex items-center mb-4">
+                        <div class="icon-box"><i class="fas fa-layer-group"></i></div>
+                        <h3 class="font-bold text-lg">TEXTUAL</h3>
+                        <span class="has-tooltip ml-2">
+                            <i class="fas fa-info-circle text-gray-400 text-sm"></i>
+                            <span class="tooltip-content">
+                                "How is it organized?" Composition, salience, modality (p. 99)
+                            </span>
+                        </span>
+                    </div>
+                    
+                    <div class="space-y-4">
+                        <!-- SALIENCE ZONE -->
+                        <div>
+                            <div class="text-sm font-semibold mb-2">Salience Zone (9-grid)</div>
+                            <div class="zone-grid">
+                                <div class="zone-cell" data-z="TL" onclick="selectZone('TL')" title="Top-Left: Given + Ideal">Given<br>Ideal</div>
+                                <div class="zone-cell" data-z="TC" onclick="selectZone('TC')" title="Top-Center: Ideal (Main)">Ideal</div>
+                                <div class="zone-cell" data-z="TR" onclick="selectZone('TR')" title="Top-Right: New + Ideal">New<br>Ideal</div>
+                                <div class="zone-cell" data-z="CL" onclick="selectZone('CL')" title="Center-Left: Given">Given</div>
+                                <div class="zone-cell" data-z="CC" onclick="selectZone('CC')" title="Center: Main Focus (Nucleus)">Center<br>(Nucleus)</div>
+                                <div class="zone-cell" data-z="CR" onclick="selectZone('CR')" title="Center-Right: New">New</div>
+                                <div class="zone-cell" data-z="BL" onclick="selectZone('BL')" title="Bottom-Left: Given + Real">Given<br>Real</div>
+                                <div class="zone-cell" data-z="BC" onclick="selectZone('BC')" title="Bottom-Center: Real (Main)">Real</div>
+                                <div class="zone-cell" data-z="BR" onclick="selectZone('BR')" title="Bottom-Right: New + Real">New<br>Real</div>
+                            </div>
+                        </div>
+
+                        <!-- MODALITY SLIDERS -->
+                        <div>
+                            <div class="text-sm font-semibold mb-2 text-gray-700">Visual Modality</div>
+
+                            <!-- Saturation -->
+                            <div class="mb-3">
+                                <label class="text-xs text-gray-600">Colour Saturation</label>
+                                <input type="range" id="slider-saturation" min="1" max="5" value="3" class="w-full" oninput="updateModality()">
+                                <div class="flex justify-between text-xs text-gray-500">
+                                    <span>Monochrome</span>
+                                    <span>Highly Saturated</span>
+                                </div>
+                            </div>
+
+                            <!-- Detail -->
+                            <div class="mb-3">
+                                <label class="text-xs text-gray-600">Level of Detail</label>
+                                <input type="range" id="slider-detail" min="1" max="5" value="3" class="w-full" oninput="updateModality()">
+                                <div class="flex justify-between text-xs text-gray-500">
+                                    <span>Abstract</span>
+                                    <span>Photo-like</span>
+                                </div>
+                            </div>
+                            
+                            <!-- Background -->
+                            <div class="mb-3">
+                                <label class="text-xs text-gray-600">Contextualization (Background)</label>
+                                <input type="range" id="slider-bg" min="1" max="5" value="3" class="w-full" oninput="updateModality()">
+                                <div class="flex justify-between text-xs text-gray-500">
+                                    <span>Decontextualized</span>
+                                    <span>Rich Setting</span>
+                                </div>
+                            </div>
+                            
+                            <div class="text-center mt-2 p-2 bg-gray-100 rounded">
+                                <span class="text-xs font-semibold">Computed Orientation:</span>
+                                <div id="computedOrientation" class="font-bold">Naturalistic</div>
+                            </div>
+                        </div>
+
+                        
+
+                        <!-- RESET BUTTON -->
+                        <button onclick="resetForm()" class="w-full bg-red-600 text-white py-2 rounded hover:bg-red-700 transition-colors font-semibold">
+                            <i class="fas fa-redo mr-2"></i>Reset Form
+                        </button>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </main>
+
+<script>
+/* -------------------------------------------------------------------------- */
+/* STATE MANAGEMENT                                                           */
+/* -------------------------------------------------------------------------- */
+
+/* -------------------------------------------------------------------------- */
+/* BACKEND URL CONFIGURATION                                                  */
+/* -------------------------------------------------------------------------- */
+
+const BACKEND_URL = 'https://nonfelicitous-reasonedly-cadence.ngrok-free.dev';
+
+/* -------------------------------------------------------------------------- */
+/* APP STATE                                                                  */
+/* -------------------------------------------------------------------------- */
+
+const appState = {
+    images: [],
+    currentIndex: 0,
+    codings: {},
+    isZenMode: false,
+    imageObjects: {}
+};
+
+/* -------------------------------------------------------------------------- */
+/* BACKEND INTEGRATION: AUTO-CAPTION + SUGGESTED CODING                       */
+/* -------------------------------------------------------------------------- */
+
+async function autoCaptionCurrentImage() {
+    const img = appState.images[appState.currentIndex];
+    if (!img) return;
+
+    // Only images with a File object (user uploads) can be sent to backend
+    if (!img.file) {
+        console.log('Skipping backend call: no File on this image (demo or restored).');
+        return;
+    }
+
+    const modelSelect = document.getElementById('modelSelect');
+    const model = modelSelect ? (modelSelect.value || 'blip') : 'blip';
+
+    // Hide modalities panel for non-4M models
+    const modalitiesPanel = document.getElementById('modalitiesPanel');
+    if (model !== '4m_phi35') {
+        modalitiesPanel.classList.add('hidden');
+    }
+
+    // ====== 4M + PHI-3.5 FLOW ======
+    if (model === '4m_phi35') {
+        try {
+            // Show progress
+            document.getElementById("aiProgressWrap").classList.remove("hidden");
+            document.getElementById("aiProgressText").innerText = "Step 1/3: Generating 4M modalities...";
+            await new Promise(requestAnimationFrame);
+
+            // Step 1: Send image to 4M endpoint
+            const formData4M = new FormData();
+            formData4M.append('image', img.file);
+
+            const res4M = await fetch(`${BACKEND_URL}/analyze-4m`, {
+                method: 'POST',
+                body: formData4M
+            });
+
+            if (!res4M.ok) {
+                const text = await res4M.text();
+                console.error('4M backend error:', res4M.status, text);
+                return;
+            }
+
+            const data4M = await res4M.json();
+            console.log('4M response:', data4M);
+
+            // Step 2: Display modality images in the grid
+            document.getElementById("aiProgressText").innerText = "Step 2/3: Displaying modalities...";
+            await new Promise(requestAnimationFrame);
+
+            modalitiesPanel.classList.remove('hidden');
+            const grid = document.getElementById('modalitiesGrid');
+            grid.innerHTML = '';
+
+            const modalityNames = data4M.modality_names || [];
+            const modalityImages = data4M.modality_images || [];
+
+            modalityNames.forEach((name, i) => {
+                const card = document.createElement('div');
+                card.className = 'text-center';
+                card.innerHTML = `
+                    <div class="border-2 border-gray-200 rounded-lg overflow-hidden hover:border-black transition-colors">
+                        <img src="data:image/png;base64,${modalityImages[i]}" 
+                             alt="${name}" 
+                             class="w-full h-auto" 
+                             style="aspect-ratio: 1; object-fit: cover;">
+                    </div>
+                    <p class="text-xs font-semibold mt-1 text-gray-700">${name}</p>
+                `;
+                grid.appendChild(card);
+            });
+
+            document.getElementById('modalitiesStatus').innerText = `${modalityNames.length} modalities generated`;
+
+            // Step 3: Phi-3.5 captions from all modalities (already done on backend)
+            document.getElementById("aiProgressText").innerText = "Step 3/3: Phi-3.5 analyzing all modalities...";
+            await new Promise(requestAnimationFrame);
+
+            const data = data4M; // The backend already ran Phi-3.5 and returned coding
+
+            // Apply results exactly like the other models
+            const setRadio = (name, value) => {
+                if (!value) return;
+                const el = document.querySelector(`input[name="${name}"][value="${value}"]`);
+                if (el) el.checked = true;
+            };
+
+            if (data.caption) {
+                const captionEl = document.getElementById('captionInput');
+                if (captionEl) captionEl.value = data.caption;
+            }
+            if (data.people) setRadio('people', data.people);
+            if (data.process) setRadio('process', data.process);
+            if (data.contact) setRadio('contact', data.contact);
+            if (data.distance) setRadio('distance', data.distance);
+            if (data.vertical_angle) setRadio('vertical', data.vertical_angle);
+            if (data.framing) setRadio('framing', data.framing);
+
+            if (data.salience_zone && typeof selectZone === 'function') {
+                selectZone(data.salience_zone);
+            }
+
+            if (data.modality) {
+                const toSlider = (v) => {
+                    if (typeof v !== 'number' || isNaN(v)) return 3;
+                    return Math.min(5, Math.max(1, Math.round(v / 25)));
+                };
+                const satSlider = document.getElementById('slider-saturation');
+                const detSlider = document.getElementById('slider-detail');
+                const bgSlider  = document.getElementById('slider-bg');
+                if (satSlider) satSlider.value = toSlider(data.modality.saturation);
+                if (detSlider) detSlider.value = toSlider(data.modality.detail);
+                if (bgSlider)  bgSlider.value  = toSlider(data.modality.background);
+                if (typeof updateModality === 'function') updateModality();
+            }
+
+            if (data.confidence !== undefined) {
+                const confidenceValue = Math.round(data.confidence * 100);
+                const confidenceSlider = document.getElementById('confidence');
+                const confidenceDisplay = document.getElementById('confidenceValue');
+                if (confidenceSlider) confidenceSlider.value = confidenceValue;
+                if (confidenceDisplay) confidenceDisplay.innerText = confidenceValue + '%';
+            }
+
+            if (data.coding_orientation) {
+                setRadio('coding', data.coding_orientation);
+            }
+
+            if (data.notes) {
+                const notesEl = document.getElementById('notesInput');
+                if (notesEl && !notesEl.value) notesEl.value = data.notes;
+            }
+
+            if (typeof saveCurrentState === 'function') saveCurrentState();
+
+        } catch (err) {
+            console.error('Error in 4M+Phi-3.5 flow:', err);
+        } finally {
+            document.getElementById("aiProgressWrap").classList.add("hidden");
+        }
+        return; // Done with 4M flow
+    }
+
+    // ====== STANDARD FLOW (BLIP / DAM / PHI35) ======
+    const formData = new FormData();
+    formData.append('image', img.file);
+    formData.append('model', model);
+
+    try {
+        // ✅ SHOW progress bar
+        document.getElementById("aiProgressWrap").classList.remove("hidden");
+        document.getElementById("aiProgressText").innerText = `Running ${model.toUpperCase()} analysis...`;
+        // ✅ Force browser to render the bar before waiting on backend
+        await new Promise(requestAnimationFrame);
+
+        const res = await fetch(`${BACKEND_URL}/analyze`, {
+            method: 'POST',
+            body: formData
+        });
+
+        if (!res.ok) {
+            const text = await res.text();
+            console.error('Backend error:', res.status, text);
+            return;
+        }
+
+        const data = await res.json();
+        console.log('Backend response:', data);
+
+        // Helper to safely set a radio by name + value
+        const setRadio = (name, value) => {
+            if (!value) return;
+            const el = document.querySelector(`input[name="${name}"][value="${value}"]`);
+            if (el) el.checked = true;
+        };
+
+        // 1) Caption
+        if (data.caption) {
+            const captionEl = document.getElementById('captionInput');
+            if (captionEl) captionEl.value = data.caption;
+        }
+
+        // 2) People
+        if (data.people) {
+            setRadio('people', data.people);
+        }
+
+        // 3) Process
+        if (data.process) {
+            setRadio('process', data.process);
+        }
+
+        // 4) Contact
+        if (data.contact) {
+            setRadio('contact', data.contact);
+        }
+
+        // 5) Distance
+        if (data.distance) {
+            setRadio('distance', data.distance);
+        }
+
+        // 6) Vertical angle
+        if (data.vertical_angle) {
+            setRadio('vertical', data.vertical_angle);
+        }
+
+        // 7) Framing
+        if (data.framing) {
+            setRadio('framing', data.framing);
+        }
+
+        // 8) Salience zone
+        if (data.salience_zone && typeof selectZone === 'function') {
+            selectZone(data.salience_zone);
+        }
+
+        // 9) Modality sliders: 0–100 → 1–5
+        if (data.modality) {
+            const toSlider = (v) => {
+                if (typeof v !== 'number' || isNaN(v)) return 3;
+                return Math.min(5, Math.max(1, Math.round(v / 25)));
+            };
+
+            const satSlider = document.getElementById('slider-saturation');
+            const detSlider = document.getElementById('slider-detail');
+            const bgSlider  = document.getElementById('slider-bg');
+
+            if (satSlider) satSlider.value = toSlider(data.modality.saturation);
+            if (detSlider) detSlider.value = toSlider(data.modality.detail);
+            if (bgSlider)  bgSlider.value  = toSlider(data.modality.background);
+
+            if (typeof updateModality === 'function') updateModality();
+        }
+
+        // Optional notes from backend
+        // 10) Confidence score from backend
+        if (data.confidence !== undefined) {
+            const confidenceValue = Math.round(data.confidence * 100); // Convert 0.75 to 75
+            const confidenceSlider = document.getElementById('confidence');
+            const confidenceDisplay = document.getElementById('confidenceValue');
+            if (confidenceSlider) confidenceSlider.value = confidenceValue;
+            if (confidenceDisplay) confidenceDisplay.innerText = confidenceValue + '%';
+        }
+
+        // 11) Coding orientation - Backend already returns correct values!
+        if (data.coding_orientation) {
+            setRadio('coding', data.coding_orientation);
+        }
+
+        if (data.notes) {
+            const notesEl = document.getElementById('notesInput');
+            if (notesEl && !notesEl.value) {
+                notesEl.value = data.notes;
+            }
+        }
+
+        // Save everything after auto-fill
+        if (typeof saveCurrentState === 'function') {
+            saveCurrentState();
+        }
+
+    } catch (err) {
+        console.error('Error calling backend:', err);
+    } finally {
+        // ✅ HIDE progress bar always
+        document.getElementById("aiProgressWrap").classList.add("hidden");
+    }
+}
+
+/* -------------------------------------------------------------------------- */
+/* INITIALIZATION                                                             */
+/* -------------------------------------------------------------------------- */
+
+function initUI() {
+    // File Upload Handler
+    document.getElementById('fileInput').addEventListener('change', async (e) => {
+        const files = Array.from(e.target.files || []);
+        if (!files.length) return;
+
+        const isZip = (f) => {
+            const n = (f.name || '').toLowerCase();
+            return n.endsWith('.zip') || f.type === 'application/zip' || f.type === 'application/x-zip-compressed';
+        };
+
+        const isImageName = (name) => {
+            const n = (name || '').toLowerCase();
+            return n.endsWith('.jpg') || n.endsWith('.jpeg') || n.endsWith('.png') || n.endsWith('.webp') || n.endsWith('.gif');
+        };
+
+        // If user selected a single ZIP, unpack it in-browser
+        if (files.length === 1 && isZip(files[0])) {
+            if (typeof JSZip === 'undefined') {
+                alert('ZIP support library (JSZip) not loaded. Please check the script tag in <head>.');
+                return;
+            }
+
+            const zipFile = files[0];
+            const zip = await JSZip.loadAsync(zipFile);
+            const images = [];
+
+            const entries = Object.values(zip.files);
+            for (const entry of entries) {
+                if (entry.dir) continue;
+                if (!isImageName(entry.name)) continue;
+
+                const blob = await entry.async('blob');
+
+                // Best-effort MIME based on extension
+                let mime = 'application/octet-stream';
+                const lower = entry.name.toLowerCase();
+                if (lower.endsWith('.png')) mime = 'image/png';
+                else if (lower.endsWith('.jpg') || lower.endsWith('.jpeg')) mime = 'image/jpeg';
+                else if (lower.endsWith('.webp')) mime = 'image/webp';
+                else if (lower.endsWith('.gif')) mime = 'image/gif';
+
+                const fileObj = new File([blob], entry.name.split('/').pop(), { type: mime });
+                images.push({
+                    name: fileObj.name,
+                    url: URL.createObjectURL(fileObj),
+                    file: fileObj
+                });
+            }
+
+            if (!images.length) {
+                alert('No images found inside the ZIP. Supported: JPG, PNG, WEBP, GIF.');
+                return;
+            }
+
+            appState.images = images;
+            startCoding();
+            return;
+        }
+
+        // Otherwise: treat selection as images (single or multiple)
+        const onlyImages = files.filter(f => (f.type || '').startsWith('image/') || isImageName(f.name));
+        if (!onlyImages.length) {
+            alert('Please select image files or a ZIP containing images.');
+            return;
+        }
+
+        // Store File objects so we can send them to backend
+        appState.images = onlyImages.map(f => ({
+            name: f.name,
+            url: URL.createObjectURL(f),
+            file: f
+        }));
+        startCoding();
+    });
+    
+    // Check for saved session
+    if (localStorage.getItem('eit_images')) {
+        document.getElementById('resumeOption').classList.remove('hidden');
+    }
+}
+
+function loadDemoData() {
+    // Local demo images (no File object – cannot send to backend)
+    appState.images = [
+        { name: 'Local Image 1', url: '1.jpg' },
+        { name: 'Local Image 2', url: 'download (1).png' }
+    ];
+    startCoding();
+}
+
+function loadFromStorage() {
+    const saved = JSON.parse(localStorage.getItem('eit_images'));
+    appState.images = saved || [];
+    appState.codings = JSON.parse(localStorage.getItem('eit_codings')) || {};
+    startCoding();
+}
+
+function startCoding() {
+    document.getElementById('setupScreen').classList.add('hidden');
+    appState.currentIndex = 0;
+    loadCurrentImage();
+}
+
+/* -------------------------------------------------------------------------- */
+/* IMAGE LOADING                                                              */
+/* -------------------------------------------------------------------------- */
+
+function loadCurrentImage() {
+    const img = appState.images[appState.currentIndex];
+    if (!img) return;
+    
+    // Update UI
+    document.getElementById('imageCounter').innerText = `Image ${appState.currentIndex + 1} of ${appState.images.length}`;
+    document.getElementById('imageName').innerText = img.name;
+    
+    // Display Image
+    const wrapper = document.getElementById('imageWrapper');
+    wrapper.innerHTML = `<img src="${img.url}" alt="${img.name}" style="max-width: 100%; max-height: 500px; object-fit: contain; border-radius: 8px;">`;
+    
+    // Show/Hide Navigation Arrows & Buttons
+    document.getElementById('prevArrow').style.display = appState.currentIndex > 0 ? 'block' : 'none';
+    document.getElementById('nextArrow').style.display = appState.currentIndex < appState.images.length - 1 ? 'block' : 'none';
+    document.getElementById('prevBtn').disabled = appState.currentIndex === 0;
+    document.getElementById('nextBtn').disabled = appState.currentIndex === appState.images.length - 1;
+    
+    // Restore or Reset Form
+    if (appState.codings[img.name]) {
+        restoreForm(appState.codings[img.name]);
+    } else {
+        resetForm();
+    }
+
+    // Auto-caption & auto-coding for uploaded images only
+    if (img.file && typeof autoCaptionCurrentImage === 'function') {
+        autoCaptionCurrentImage();
+    }
+    
+    // Save list of images (name + url only) to localStorage
+    localStorage.setItem('eit_images', JSON.stringify(
+        appState.images.map(i => ({ name: i.name, url: i.url }))
+    ));
+}
+
+/* -------------------------------------------------------------------------- */
+/* FORM INTERACTION                                                           */
+/* -------------------------------------------------------------------------- */
+
+function selectZone(zone) {
+    document.querySelectorAll('.zone-cell').forEach(cell => {
+        cell.classList.toggle('active', cell.dataset.z === zone);
+    });
+    saveCurrentState();
+}
+
+function getSelectedValue(radioName) {
+    const selected = document.querySelector(`input[name="${radioName}"]:checked`);
+    return selected ? selected.value : null;
+}
+
+function saveCurrentState() {
+    const currentImg = appState.images[appState.currentIndex];
+    if (!currentImg) return;
+    
+    // Get selected zone
+    const selectedZone = document.querySelector('.zone-cell.active');
+    const zone = selectedZone ? selectedZone.dataset.z : null;
+    
+    // Get slider values
+    const sat = parseInt(document.getElementById('slider-saturation').value);
+    const det = parseInt(document.getElementById('slider-detail').value);
+    const bg = parseInt(document.getElementById('slider-bg').value);
+    
+    appState.codings[currentImg.name] = {
+        timestamp: new Date().toISOString(),
+        people: getSelectedValue('people'),
+        process: getSelectedValue('process'),
+        contact: getSelectedValue('contact'),
+        distance: getSelectedValue('distance'),
+        vertical: getSelectedValue('vertical'),
+        framing: getSelectedValue('framing'),
+        salienceZone: zone,
+        modality: {
+            sat: sat,
+            det: det,
+            bg: bg,
+            label: document.getElementById('computedOrientation').innerText
+        },
+        confidence: document.getElementById('confidence').value,
+        caption: document.getElementById('captionInput').value,
+        notes: document.getElementById('notesInput').value
+    };
+    
+    localStorage.setItem('eit_codings', JSON.stringify(appState.codings));
+    
+    document.getElementById('saveStatus').innerText = 'Changes saved';
+}
+
+function restoreForm(data) {
+    
+    if (data.people) {
+        const r = document.querySelector(`input[name="people"][value="${data.people}"]`);
+        if (r) r.checked = true;
+    }
+    if (data.process) {
+        const r = document.querySelector(`input[name="process"][value="${data.process}"]`);
+        if (r) r.checked = true;
+    }
+    if (data.contact) {
+        const r = document.querySelector(`input[name="contact"][value="${data.contact}"]`);
+        if (r) r.checked = true;
+    }
+    if (data.distance) {
+        const r = document.querySelector(`input[name="distance"][value="${data.distance}"]`);
+        if (r) r.checked = true;
+    }
+    if (data.vertical) {
+        const r = document.querySelector(`input[name="vertical"][value="${data.vertical}"]`);
+        if (r) r.checked = true;
+    }
+    if (data.framing) {
+        const r = document.querySelector(`input[name="framing"][value="${data.framing}"]`);
+        if (r) r.checked = true;
+    }
+    
+    
+    if (data.modality) {
+        document.getElementById('slider-saturation').value = data.modality.sat;
+        document.getElementById('slider-detail').value = data.modality.det;
+        document.getElementById('slider-bg').value = data.modality.bg;
+        updateModality();
+    }
+    
+    // Restore Zone
+    if (data.salienceZone) {
+        document.querySelectorAll('.zone-cell').forEach(cell => {
+            if (cell.dataset.z === data.salienceZone) cell.classList.add('active');
+            else cell.classList.remove('active');
+        });
+    }
+    
+    
+    document.getElementById('captionInput').value = data.caption || '';
+    
+    
+    document.getElementById('notesInput').value = data.notes || '';
+    
+    
+    document.getElementById('confidence').value = data.confidence || 80;
+    document.getElementById('confidenceValue').innerText = (data.confidence || 80) + '%';
+}
+
+function resetForm() {
+    
+    document.querySelectorAll('input[type="radio"]').forEach(radio => radio.checked = false);
+    
+    
+    document.querySelectorAll('.zone-cell').forEach(cell => cell.classList.remove('active'));
+    
+    
+    document.getElementById('slider-saturation').value = 3;
+    document.getElementById('slider-detail').value = 3;
+    document.getElementById('slider-bg').value = 3;
+    updateModality();
+    
+    
+    document.getElementById('captionInput').value = '';
+    
+    
+    document.getElementById('notesInput').value = '';
+    
+    
+    document.getElementById('confidence').value = 80;
+    document.getElementById('confidenceValue').innerText = '80%';
+    
+    console.log('Form reset');
+}
+
+/* -------------------------------------------------------------------------- */
+/* MODALITY CALCULATION                                                       */
+/* -------------------------------------------------------------------------- */
+
+function updateModality() {
+    const sat = parseInt(document.getElementById('slider-saturation').value);
+    const det = parseInt(document.getElementById('slider-detail').value);
+    const bg = parseInt(document.getElementById('slider-bg').value);
+    
+    let label = "Naturalistic";
+    
+    if (det < 2 && sat < 3) label = "Technological/Abstract";
+    else if (sat > 4 || (sat > 3 && det > 3)) label = "Sensory";
+    else if (sat === 3 && det === 3) label = "Naturalistic";
+    
+    document.getElementById('computedOrientation').innerText = label;
+    saveCurrentState();
+}
+
+/* -------------------------------------------------------------------------- */
+/* NAVIGATION & ZEN MODE                                                      */
+/* -------------------------------------------------------------------------- */
+
+function navigate(dir) {
+    const newIdx = appState.currentIndex + dir;
+    if (newIdx >= 0 && newIdx < appState.images.length) {
+        saveCurrentState();
+        appState.currentIndex = newIdx;
+        loadCurrentImage();
+    }
+}
+
+function toggleZenMode() {
+    appState.isZenMode = !appState.isZenMode;
+    document.body.classList.toggle('zen-mode');
+    
+    const originalPanel = document.getElementById('codingPanel');
+    const zenTarget = document.getElementById('zenContent');
+    
+    if (appState.isZenMode) {
+        zenTarget.innerHTML = originalPanel.innerHTML;
+    } else {
+        loadCurrentImage();
+    }
+}
+
+/* -------------------------------------------------------------------------- */
+/* EXPORT DATA                                                                */
+/* -------------------------------------------------------------------------- */
+
+function toggleExportMenu() {
+    document.getElementById('exportMenu').classList.toggle('hidden');
+}
+
+function exportCSV() {
+    const headers = [
+        'Image_Name', 'Timestamp', 'Caption', 'People', 'Process', 'Contact',
+        'Distance', 'Vertical_Angle', 'Framing', 'Salience_Zone',
+        'Modality_Label', 'Modality_Sat', 'Modality_Detail', 'Modality_BG',
+        'Confidence', 'Notes'
+    ];
+    
+    const rows = Object.entries(appState.codings).map(([name, data]) => {
+        return [
+            name,
+            data.timestamp,
+            `"${(data.caption || '').replace(/"/g, '""')}"`,
+            data.people || '',
+            data.process || '',
+            data.contact || '',
+            data.distance || '',
+            data.vertical || '',
+            data.framing || '',
+            data.salienceZone || '',
+            data.modality?.label || '',
+            data.modality?.sat || '',
+            data.modality?.det || '',
+            data.modality?.bg || '',
+            data.confidence || '',
+            `"${(data.notes || '').replace(/"/g, '""')}"`
+        ].join(',');
+    });
+    
+    const csvContent = "data:text/csv;charset=utf-8," + headers.join(',') + "\n" + rows.join('\n');
+    const encodedUri = encodeURI(csvContent);
+    const link = document.createElement("a");
+    link.setAttribute("href", encodedUri);
+    link.setAttribute("download", "annotations.csv");
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    
+    alert('CSV exported!');
+}
+
+function exportJSON() {
+    const jsonContent = "data:text/json;charset=utf-8," + JSON.stringify(appState.codings, null, 2);
+    const encodedUri = encodeURI(jsonContent);
+    const link = document.createElement("a");
+    link.setAttribute("href", encodedUri);
+    link.setAttribute("download", "annotations.json");
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    
+    alert('JSON exported!');
+}
+
+// Initialize on load
+initUI();
+
+
+
+</script>
+</body>
+</html>
