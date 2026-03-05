@@ -158,6 +158,7 @@ The system has been extended with an advanced multimodal analysis pipeline.
   - Displayed in the UI
   - Expandable for detailed inspection
 - Multimodal captioning using Phi-3.5 Vision
+- Handled frontend timeout issue for first-run model loading
 - Improved frontend state handling
 - Cleaner backend routing for multimodal endpoint
 
