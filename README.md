@@ -169,7 +169,6 @@ The system has been extended with an advanced multimodal analysis pipeline.
 
 - Improve modality visualization with larger preview mode
 - Add download option for individual modality outputs
-- To clear modalities automatically when switching images
 ---
 
    
