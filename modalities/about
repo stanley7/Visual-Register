@@ -1,0 +1,16 @@
+# 4M Modalities
+
+Apple 4M decomposes a single RGB image into multiple modalities:
+
+- **RGB** — Original input image 
+- **Depth** — Estimated depth map (foreground vs background)
+- **Normals** — Surface orientation vectors
+- **Semantic Segmentation** — Object region labels
+- **Canny Edges / SAM Edges** — Boundary detection
+- **CLIP / DINOv2 / ImageBind** — Learned feature embeddings
+- **Caption** — Auto-generated text description
+- **Bounding Boxes** — Object detection with labels
+- **Human Poses** — Body keypoint estimation
+- **SAM Instances** — Individual object masks
+- **Color Palette** — Dominant colors extracted
+- **Metadata** — Image statistics (colorfulness, brightness, contrast, saturation, entropy, etc)
