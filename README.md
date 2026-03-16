@@ -161,13 +161,14 @@ The system has been extended with an advanced multimodal analysis pipeline.
 - Handled frontend timeout issue for first-run model loading
 - Improved frontend state handling
 - Cleaner backend routing for multimodal endpoint
+- Improved modality visualization with larger preview mode
 
 ---
 
 
 # Planned Improvement
 
-- Improve modality visualization with larger preview mode
+
 - Add download option for individual modality outputs
 ---
 
