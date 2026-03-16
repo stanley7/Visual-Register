@@ -5,9 +5,9 @@ Visual Register is an end-to-end image analysis pipeline combining a Flask backe
 
 ## Setup Instructions
 
-Google Colab - A100 GPU + High RAM
+Google Colab - A100 GPU 
 
-This project is designed to run the backend inside Google Colab using a free NVIDIA T4 GPU with High RAM and the UI locally in your browser.
+This project is designed to run the backend inside Google Colab using a free NVIDIA A100 GPU with High RAM and the UI locally in your browser.
 
 ---
 
